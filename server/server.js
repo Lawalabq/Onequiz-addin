@@ -5,18 +5,8 @@ import morgan from "morgan";
 import { rateLimit, HOUR } from 'express-rate-limit'
 import { generateQuiz,getBase64Text,generateQuizFromSection } from "./generateQuiz.js";
 
+import { verifyToken } from './middleware/auth.js';
 
-
-
-// Rate limter 100 request per 2 hr will have to limit to user
-const limiter = rateLimit({
-	windowMs: 2 * HOUR, // SECOND, MINUTE, HOUR, and DAY constants are available, or a use bare number for milliseconds
-	limit: 100, // Limit each IP to 100 requests per `window` (here, per 15 minutes).
-	standardHeaders: 'draft-8', // draft-6: `RateLimit-*` headers; draft-7 & draft-8: combined `RateLimit` header
-	legacyHeaders: false, // Disable the `X-RateLimit-*` headers.
-	ipv6Subnet: 56, // Set to 60 or 64 to be less aggressive, or 52 or 48 to be more aggressive
-	// store: ... , // Redis, Memcached, etc. See below.
-})
 
 
 
@@ -29,18 +19,34 @@ app.use((req, res, next) => {
   next();
 });
 
+
+// Use express-session middleware to manage sessions
+import session from 'express-session';
+
+app.use(session({
+  secret: process.env.SESSION_SECRET,
+  resave: false,
+  saveUninitialized: false,
+  cookie: { secure: true } // true because you're on https via ngrok
+}));
+
 //Increse payload of json transfer
 app.use(express.json({ limit: '20mb' }));
 app.use(express.urlencoded({ limit: '20mb', extended: true }));
-app.use(limiter)
-
-
 app.use(cors());
-app.use(morgan("dev")); // see request in terminal
 app.use(express.json());
 
+//use auth
+import authRoutes from './auth.js';
+app.use('/auth', authRoutes);
 
-app.post("/api/generate-quiz", async (req, res) => {
+
+
+app.use(morgan("dev")); // see request in terminal
+
+
+
+app.post("/api/generate-quiz", verifyToken,async (req, res) => {
   // connect to hugging face model and geneare ques
   try {
     const { firstText, secondText, numQuestions, imageOCR } = req.body;
@@ -59,7 +65,7 @@ app.post("/api/generate-quiz", async (req, res) => {
 });
 
 
-app.post("/api/generate-section-quiz", async (req, res) => {
+app.post("/api/generate-section-quiz",verifyToken, async (req, res) => {
   // connect to hugging face model and geneare ques
   try {
     const { inkAnalysisList, OCRResults, numQuestions} = req.body;
@@ -77,7 +83,7 @@ app.post("/api/generate-section-quiz", async (req, res) => {
 
 
 
-app.post("/api/base64-OCR", async (req,res) =>{
+app.post("/api/base64-OCR", verifyToken,async (req,res) =>{
 
   try{
     const base64Strings = req.body;

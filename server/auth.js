@@ -50,15 +50,6 @@ router.get('/callback', async (req, res) => {
   }
 });
 
-router.get('/token', (req, res) => {
-  const { state } = req.query;
-  const token = pendingTokens.get(state);
-  if (!token) {
-    return res.status(404).json({ error: 'Token not found or not ready yet' });
-  }
-  pendingTokens.delete(state); // one-time use
-  res.json({ accessToken: token });
-});
 
 router.get('/token', (req, res) => {
   const { state } = req.query;

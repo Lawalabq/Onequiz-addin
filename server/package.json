@@ -11,6 +11,7 @@
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "@azure/msal-node": "^5.5.0",
     "@google/genai": "^2.10.0",
     "@ngrok/ngrok": "^1.7.0",
     "cjs": "^0.0.11",
@@ -18,7 +19,9 @@
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "express-rate-limit": "^8.6.0",
+    "express-session": "^1.19.0",
     "fs": "^0.0.1-security",
+    "jwks-rsa": "^4.1.0",
     "morgan": "^1.11.0",
     "openai": "^6.45.0"
   },
