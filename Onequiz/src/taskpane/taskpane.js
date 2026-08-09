@@ -10,23 +10,65 @@ import {getInkAnalysisResults,getImageOcrData} from "./oneNoteExtraction.js"
 import { updateQuestion } from "./Layout.js";
 
 
-// Sign In Logic
-// async function getUserToken() {
-//   try {
-//     const accessToken = await OfficeRuntime.auth.getAccessToken({
-//       allowSignInPrompt: true,
-//       allowConsentPrompt: true,
-//       forMSGraphAccess: false
-//     });
-//     return accessToken;
-//   } catch (error) {
-//     console.error("SSO token error:", error.code, error.message);
-//     throw error;
-//   }
-// }
+let userAccessToken = null;
+let dialog = null;
+
+function signIn() {
+  return new Promise((resolve, reject) => {
+    const state = crypto.randomUUID();
+
+    Office.context.ui.displayDialogAsync(
+      `https://platform-chokehold-tutor.ngrok-free.dev/auth/login?state=${state}`,
+      { height: 60, width: 30, promptBeforeOpen: true },
+      (asyncResult) => {
+        if (asyncResult.status === Office.AsyncResultStatus.Failed) {
+          reject(asyncResult.error);
+          return;
+        }
+
+        const dialog = asyncResult.value;
+
+        dialog.addEventHandler(Office.EventType.DialogEventReceived, async () => {
+          const token = await pollForToken(state);
+          if (token) {
+            resolve(token);
+          } else {
+            reject(new Error('Token never became available'));
+          }
+        });
+      }
+    );
+  });
+}
+
+async function pollForToken(state, retries = 8, delayMs = 500) {
+  for (let i = 0; i < retries; i++) {
+    try {
+      const res = await fetch(`https://platform-chokehold-tutor.ngrok-free.dev/auth/token?state=${state}`);
+      if (res.ok) {
+        const data = await res.json();
+        return data.accessToken;
+      }
+    } catch (e) {
+      // network error, just retry
+    }
+    await new Promise(r => setTimeout(r, delayMs));
+  }
+  return null;
+}
 
 
-Office.onReady((info) => {
+Office.onReady( async (info) => {
+
+try {
+      userAccessToken = await signIn();
+      console.log("Signed in successfully");
+    } catch (error) {
+      console.error("Sign-in failed:", error);
+    }
+
+
+
   if (info.host === Office.HostType.OneNote) {
     document.getElementById("sideload-msg").style.display = "none";
     document.getElementById("app-body").style.display = "flex";
@@ -34,22 +76,17 @@ Office.onReady((info) => {
     document.getElementById("test_run").onclick = test_run;
   }
 
-// Sign In Logic
-
-  if (info.host === Office.HostType.OneNote) {
-    try {
-      userAccessToken = await getUserToken();
-      console.log("Signed in successfully");
-      // now you can call your backend, e.g. loadUserData();
-    } catch (error) {
-      console.error("Failed to get SSO token on load:", error);
-      // fall back to a manual "Sign in" button here (see below)
-    }
-  }
+  
 
 
 
-});
+ }
+
+
+);
+
+
+
 
 export async function run() {
   /* Main functin for generating quizes from pages

@@ -26,8 +26,12 @@
     "watch": "webpack --mode development --watch"
   },
   "dependencies": {
+    "@azure/msal-node": "^5.5.0",
     "@google/genai": "^2.10.0",
+    "axios": "^1.19.0",
     "core-js": "^3.36.0",
+    "dotenv": "^17.4.2",
+    "express-session": "^1.19.0",
     "regenerator-runtime": "^0.14.1"
   },
   "devDependencies": {

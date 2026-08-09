@@ -88,6 +88,11 @@ module.exports = async (env, options) => {
       target: 'http://localhost:3001',
       changeOrigin: true,
     },
+    {
+      context: ['/auth'],
+      target: 'http://localhost:3001',
+      changeOrigin: true,
+    }
   ],
 
 

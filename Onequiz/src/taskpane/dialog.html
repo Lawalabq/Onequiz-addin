@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Dialog Example</title>
+    <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+    <script>
+        Office.onReady(function () {
+            // Example: Send a message to the parent after 2 seconds
+            setTimeout(function () {
+                Office.context.ui.messageParent("Hello from dialog!");
+            }, 2000);
+        });
+
+        // Optional: Function to send data when a button is clicked
+        function sendMessage() {
+            const inputValue = document.getElementById("userInput").value;
+            Office.context.ui.messageParent(inputValue);
+        }
+    </script>
+</head>
+<body>
+    <h2>Dialog Page</h2>
+    <p>Enter something to send back to the parent:</p>
+    <input type="text" id="userInput" placeholder="Type here..." />
+    <button onclick="sendMessage()">Send to Parent</button>
+</body>
+</html>
