@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import "dotenv/config";
 import morgan from "morgan";
+import { fileURLToPath } from "node:url";
 import { rateLimit, HOUR } from 'express-rate-limit'
 import { generateQuiz,getBase64Text,generateQuizFromSection,checkShortAnswer } from "./generateQuiz.js";
 
@@ -14,6 +15,7 @@ import { verifyToken } from './middleware/auth.js';
 
 
 const app = express();
+app.set("trust proxy", 1);
 app.use((req, res, next) => {
   res.setHeader("Access-Control-Allow-Private-Network", "true");
   next();
@@ -27,7 +29,7 @@ app.use(session({
   secret: process.env.SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
-  cookie: { secure: true } // true because you're on https via ngrok
+  cookie: { secure: true }
 }));
 
 //Increse payload of json transfer
@@ -44,6 +46,8 @@ app.use('/auth', authRoutes);
 
 app.use(morgan("dev")); // see request in terminal
 
+const publicDirectory = fileURLToPath(new URL("./public/", import.meta.url));
+app.use(express.static(publicDirectory));
 
 
 app.post("/api/generate-quiz", async (req, res) => {

@@ -9,7 +9,7 @@ This project consists of two parts:
 - A frontend Office add-in located in [Onequiz](Onequiz)
 - A Node.js backend server located in [server](server)
 
-The frontend runs inside OneNote as a task pane, while the backend communicates with an AI model to produce educational quiz content.
+The frontend runs inside OneNote as a task pane, while the backend communicates with AI services to produce and grade quiz answers.
 
 ## Features
 
@@ -35,8 +35,8 @@ The frontend runs inside OneNote as a task pane, while the backend communicates 
 - Frontend: JavaScript, HTML, CSS, Office Add-ins API
 - Build tooling: Webpack, Babel
 - Backend: Node.js, Express
-- AI integration: OpenAI-compatible API via Hugging Face router
-- Development helpers: ngrok, nodemon
+- AI integration: Hugging Face for quiz generation and Groq for short-answer grading
+- Development helper: nodemon
 
 ## Prerequisites
 
@@ -44,8 +44,8 @@ Before running the project, make sure you have:
 
 - Node.js and npm installed
 - OneNote desktop installed and available for testing
-- A valid AI API token in the environment variable `HF_TOKEN`
-- Optional: ngrok credentials for public tunneling via `NGROK_AUTHTOKEN` and `NGROK_DOMAIN`
+- API keys for Hugging Face (`HF_TOKEN`) and Groq (`GROQ_API_KEY`)
+- Microsoft Entra app registration values for sign-in
 
 ## Environment Setup
 
@@ -53,10 +53,17 @@ Create a `.env` file inside [server](server) with the required variables:
 
 ```env
 HF_TOKEN=your_huggingface_token
+GROQ_API_KEY=your_groq_api_key
+MS_CLIENT_ID=your_entra_application_client_id
+MS_TENANT_ID=your_entra_tenant_id
+MS_CLIENT_SECRET=your_entra_client_secret
+MS_REDIRECT_URI=https://localhost:3000/auth/callback
+MS_API_SCOPE=api://your-application-id-uri/access_as_user
+SESSION_SECRET=use-a-long-random-secret
 PORT=3001
-NGROK_AUTHTOKEN=your_ngrok_token
-NGROK_DOMAIN=your_ngrok_domain
 ```
+
+`FREE_OCR_API_KEY` is also required if using the server-side OCR endpoint. Never commit `.env` or put secrets in the add-in manifest.
 
 ## Running the Project
 
@@ -92,12 +99,30 @@ cd server
 npx nodemon server.js
 ```
 
-```bash
-cd server
-npx nodemon endpoint.js
-```
-
 The frontend dev server runs on port 3000 and the backend API runs on port 3001 by default.
+
+## Azure App Service Deployment
+
+The app is configured for one Azure App Service to serve both the compiled add-in files and the Express API. This keeps `/api` and `/auth` same-origin. The Express server listens on Azure's `PORT` and serves the build from `server/public`.
+
+1. Create a Linux Azure App Service using a supported Node.js runtime. Configure these App Service application settings: `HF_TOKEN`, `GROQ_API_KEY`, `MS_CLIENT_ID`, `MS_TENANT_ID`, `MS_CLIENT_SECRET`, `MS_REDIRECT_URI`, `MS_API_SCOPE`, and `SESSION_SECRET`. Set `FREE_OCR_API_KEY` if needed. Azure supplies `PORT`.
+2. In the Microsoft Entra app registration, set the web redirect URI to `https://<app-name>.azurewebsites.net/auth/callback` and configure the API Application ID URI and `access_as_user` scope. `MS_API_SCOPE` must be the full scope URI, and `MS_RESOURCE_URI` must be the matching Application ID URI.
+3. Build the add-in with the App Service URL and resource URI available to the build:
+
+   ```powershell
+   $env:ADDIN_BASE_URL = "https://<app-name>.azurewebsites.net"
+   $env:MS_RESOURCE_URI = "api://<application-id-uri>"
+   npm ci --prefix Onequiz
+   npm run build --prefix Onequiz
+   ```
+
+   The build writes the production manifest and frontend files to `server/public`. Package the `server` directory, including `public`, for deployment; configure App Service build automation to install the `server/package.json` dependencies and use `npm start` from that directory.
+
+4. Upload the generated production `server/public/manifest.xml` to the Office add-in catalog or sideload it for testing. Update the Entra app registration and manifest together whenever the app's public URL or Application ID URI changes.
+
+The sign-in flow temporarily stores tokens in process memory, so a restart during sign-in can require the user to retry. Use a shared store if you later scale the App Service to multiple instances.
+
+The manifest's support URL and publisher name are still template values and should be replaced before distribution. See Microsoft's [Node.js App Service deployment guide](https://learn.microsoft.com/en-us/azure/app-service/quickstart-nodejs) and [Office add-in Azure deployment guidance](https://learn.microsoft.com/en-us/office/dev/add-ins/publish/deploy-office-add-in-sso-to-azure) for the corresponding Azure and Entra configuration.
 
 ## How It Works
 

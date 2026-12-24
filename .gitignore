@@ -3,4 +3,5 @@ node_modules/
 dist/
 .env
 /server/node_modules/
+/server/public/
 /Onequiz-addin/Onequiz/node_modules/

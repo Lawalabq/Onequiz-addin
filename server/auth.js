@@ -6,15 +6,22 @@ const REDIRECT_URI = process.env.MS_REDIRECT_URI;
 
 const pendingTokens = new Map(); // simple in-memory store; fine for dev
 
+function getScopes() {
+  if (!process.env.MS_API_SCOPE) {
+    throw new Error('MS_API_SCOPE must be configured');
+  }
+
+  return ['openid', 'profile', 'offline_access', process.env.MS_API_SCOPE];
+}
+
 router.get('/login', async (req, res) => {
   const { state } = req.query;
-  const authCodeUrlParameters = {
-    scopes: ['openid', 'profile', 'offline_access', `api://platform-chokehold-tutor.ngrok-free.dev/${process.env.MS_CLIENT_ID}/access_as_user`],
-    redirectUri: REDIRECT_URI,
-    state, // pass it through so we get it back in the callback
-  };
-
   try {
+    const authCodeUrlParameters = {
+      scopes: getScopes(),
+      redirectUri: REDIRECT_URI,
+      state, // pass it through so we get it back in the callback
+    };
     const authUrl = await cca.getAuthCodeUrl(authCodeUrlParameters);
     res.redirect(authUrl);
   } catch (error) {
@@ -25,14 +32,13 @@ router.get('/login', async (req, res) => {
 
 router.get('/callback', async (req, res) => {
   console.log('Callback hit, state:', req.query.state, 'code present:', !!req.query.code);
-  
-  const tokenRequest = {
-    code: req.query.code,
-    scopes: ['openid', 'profile', 'offline_access', `api://platform-chokehold-tutor.ngrok-free.dev/${process.env.MS_CLIENT_ID}/access_as_user`],
-    redirectUri: REDIRECT_URI,
-  };
 
   try {
+    const tokenRequest = {
+      code: req.query.code,
+      scopes: getScopes(),
+      redirectUri: REDIRECT_URI,
+    };
     const response = await cca.acquireTokenByCode(tokenRequest);
     pendingTokens.set(req.query.state, response.accessToken);
     console.log('Token stored for state:', req.query.state, 'Map size:', pendingTokens.size);

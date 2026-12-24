@@ -3,9 +3,10 @@
 const devCerts = require("office-addin-dev-certs");
 const CopyWebpackPlugin = require("copy-webpack-plugin");
 const HtmlWebpackPlugin = require("html-webpack-plugin");
+const path = require("path");
 
-const urlDev = "  https://platform-chokehold-tutor.ngrok-free.dev";
-const urlProd = "https://www.contoso.com/"; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
+const urlDev = "https://localhost:3000";
+const resourceDev = "api://3ebc70d6-7982-4ca0-a5f5-bc3fe58d7337";
 
 async function getHttpsOptions() {
   const httpsOptions = await devCerts.getHttpsServerOptions();
@@ -14,6 +15,13 @@ async function getHttpsOptions() {
 
 module.exports = async (env, options) => {
   const dev = options.mode === "development";
+  const productionBaseUrl = process.env.ADDIN_BASE_URL?.replace(/\/+$/, "");
+  const productionResource = process.env.MS_RESOURCE_URI;
+
+  if (!dev && (!productionBaseUrl || !productionResource)) {
+    throw new Error("Production builds require ADDIN_BASE_URL and MS_RESOURCE_URI");
+  }
+
   const config = {
     devtool: "source-map",
     entry: {
@@ -22,6 +30,7 @@ module.exports = async (env, options) => {
       commands: "./src/commands/commands.js",
     },
     output: {
+      path: path.resolve(__dirname, "../server/public"),
       clean: true,
     },
     resolve: {
@@ -66,11 +75,14 @@ module.exports = async (env, options) => {
             from: "manifest*.xml",
             to: "[name]" + "[ext]",
             transform(content) {
+              const manifest = content.toString();
               if (dev) {
-                return content;
-              } else {
-                return content.toString().replace(new RegExp(urlDev, "g"), urlProd);
+                return manifest;
               }
+
+              return manifest
+                .replaceAll(urlDev, productionBaseUrl)
+                .replaceAll(resourceDev, productionResource);
             },
           },
         ],

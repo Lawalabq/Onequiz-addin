@@ -18,7 +18,7 @@ function signIn() {
     const state = crypto.randomUUID();
 
     Office.context.ui.displayDialogAsync(
-      `https://platform-chokehold-tutor.ngrok-free.dev/auth/login?state=${state}`,
+      `${window.location.origin}/auth/login?state=${encodeURIComponent(state)}`,
       { height: 60, width: 30, promptBeforeOpen: true },
       (asyncResult) => {
         if (asyncResult.status === Office.AsyncResultStatus.Failed) {
@@ -44,7 +44,9 @@ function signIn() {
 async function pollForToken(state, retries = 8, delayMs = 500) {
   for (let i = 0; i < retries; i++) {
     try {
-      const res = await fetch(`https://platform-chokehold-tutor.ngrok-free.dev/auth/token?state=${state}`);
+      const res = await fetch(
+        `${window.location.origin}/auth/token?state=${encodeURIComponent(state)}`
+      );
       if (res.ok) {
         const data = await res.json();
         return data.accessToken;
