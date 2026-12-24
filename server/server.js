@@ -96,8 +96,8 @@ app.post("/api/check-answer", async (req, res) => {
       return res.status(400).json({ error: "Question and answers are required" });
     }
 
-    const isCorrect = await checkShortAnswer(question, correctAnswer, userAnswer);
-    res.json({ isCorrect });
+    const result = await checkShortAnswer(question, correctAnswer, userAnswer);
+    res.json(result);
   } catch (error) {
     console.error("Failed to check short answer:", error);
     res.status(502).json({ error: "Failed to check answer" });

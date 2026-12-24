@@ -104,9 +104,12 @@ export function updateQuestion(index, quizquestions) {
             }
             return response.json();
           })
-          .then(({ isCorrect }) => {
-            textInputElement.style.backgroundColor = isCorrect ? "green" : "red";
-            feedbackElement.textContent = isCorrect ? "Correct" : "Incorrect";
+          .then(({ correct }) => {
+            if (typeof correct !== "boolean") {
+              throw new Error("Answer check returned an invalid result");
+            }
+            textInputElement.style.backgroundColor = correct ? "green" : "red";
+            feedbackElement.textContent = correct ? "Correct" : "Incorrect";
           })
           .catch((error) => {
             console.error("Failed to check short answer:", error);
