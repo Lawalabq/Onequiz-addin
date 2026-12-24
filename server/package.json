@@ -11,7 +11,7 @@
   "license": "ISC",
   "type": "module",
   "dependencies": {
-    "@azure/msal-node": "^5.5.0",
+    "@azure/msal-node": "^7.2.4",
     "@google/genai": "^2.10.0",
     "@ngrok/ngrok": "^1.7.0",
     "cjs": "^0.0.11",
@@ -23,9 +23,10 @@
     "fs": "^0.0.1-security",
     "jwks-rsa": "^4.1.0",
     "morgan": "^1.11.0",
-    "openai": "^6.45.0"
+    "openai": "^6.45.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "nodemon": "^3.1.14"
+    "nodemon": "^3.1.11"
   }
 }

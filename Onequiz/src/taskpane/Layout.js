@@ -71,21 +71,51 @@ export function updateQuestion(index, quizquestions) {
         textInputElement.type = "text";
         textInputElement.name = "answer";
         answerElement.appendChild(textInputElement);
+        const feedbackElement = document.createElement("div");
+        feedbackElement.setAttribute("role", "status");
+        answerElement.appendChild(feedbackElement);
 
         // Adding event listener to the check answer button
         let checkAnswerButton = document.getElementById("check-answer");
         checkAnswerButton.addEventListener("click", function(event) {
         event.preventDefault();
-        let userAnswer = textInputElement.value.trim().toLowerCase();
-        
-        let correctAnswer = quizquestions[currentQuestionIndex].correctAnswer.trim().toLowerCase();
+        const userAnswer = textInputElement.value.trim();
+        const question = quizquestions[currentQuestionIndex];
 
-        if (correctAnswer.includes(userAnswer)) {
-          textInputElement.style.backgroundColor = "green";
+        if (!userAnswer) {
+          feedbackElement.textContent = "Enter an answer first.";
+          return;
         }
-        else {
-          textInputElement.style.backgroundColor = "red";
-        }})
+
+        checkAnswerButton.disabled = true;
+        feedbackElement.textContent = "Checking answer...";
+        fetch("api/check-answer", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            question: question.question,
+            correctAnswer: question.correctAnswer,
+            userAnswer,
+          }),
+        })
+          .then(async (response) => {
+            if (!response.ok) {
+              throw new Error(`Answer check failed with status ${response.status}`);
+            }
+            return response.json();
+          })
+          .then(({ isCorrect }) => {
+            textInputElement.style.backgroundColor = isCorrect ? "green" : "red";
+            feedbackElement.textContent = isCorrect ? "Correct" : "Incorrect";
+          })
+          .catch((error) => {
+            console.error("Failed to check short answer:", error);
+            feedbackElement.textContent = "Unable to check answer. Please try again.";
+          })
+          .finally(() => {
+            checkAnswerButton.disabled = false;
+          });
+        });
       }
 
     }

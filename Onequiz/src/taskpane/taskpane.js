@@ -98,12 +98,13 @@ export async function run() {
     
 
       const firstTextPrediction = await getInkAnalysisResults(context, page, 0);
+      console.log(firstTextPrediction);
       const secondTextPrediction = await getInkAnalysisResults(context, page, 1);
       const imageOCR = await getImageOcrData(context,page);
       
       const res = await fetch("api/generate-quiz", {
       method: "POST",
-      headers: { "Content-Type": "application/json",'Authorization': `Bearer ${userAccessToken}` },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ firstText: firstTextPrediction, secondText: secondTextPrediction, imageText:imageOCR, numQuestions: 10 })
     });
 
@@ -111,6 +112,8 @@ export async function run() {
       let { quiz } = await res.json();
       
       quiz=JSON.parse(quiz);
+      console.log(quiz);
+      
 
     
 
@@ -211,9 +214,7 @@ export async function test_run() {
 
 
 
-      
 
-       // 
        
        
 

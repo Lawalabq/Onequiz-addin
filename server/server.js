@@ -3,7 +3,7 @@ import cors from "cors";
 import "dotenv/config";
 import morgan from "morgan";
 import { rateLimit, HOUR } from 'express-rate-limit'
-import { generateQuiz,getBase64Text,generateQuizFromSection } from "./generateQuiz.js";
+import { generateQuiz,getBase64Text,generateQuizFromSection,checkShortAnswer } from "./generateQuiz.js";
 
 import { verifyToken } from './middleware/auth.js';
 
@@ -46,17 +46,18 @@ app.use(morgan("dev")); // see request in terminal
 
 
 
-app.post("/api/generate-quiz", verifyToken,async (req, res) => {
+app.post("/api/generate-quiz", async (req, res) => {
   // connect to hugging face model and geneare ques
   try {
     const { firstText, secondText, numQuestions, imageOCR } = req.body;
 
     if (!firstText) {
-      return res.status(400).json({ error: "firstText is required" });
+      return res.status(400).json({ error: "firstText >is required" });
     }
     // console.log(firstText, secondText, numQuestions)
 
     const quiz = await generateQuiz(numQuestions, firstText, secondText,imageOCR);
+    console.log(quiz)
     res.json({ quiz });
   } catch (error) {
     console.error(error);
@@ -65,7 +66,7 @@ app.post("/api/generate-quiz", verifyToken,async (req, res) => {
 });
 
 
-app.post("/api/generate-section-quiz",verifyToken, async (req, res) => {
+app.post("/api/generate-section-quiz", async (req, res) => {
   // connect to hugging face model and geneare ques
   try {
     const { inkAnalysisList, OCRResults, numQuestions} = req.body;
@@ -73,6 +74,7 @@ app.post("/api/generate-section-quiz",verifyToken, async (req, res) => {
 
 
     const quiz = await generateQuizFromSection(numQuestions,inkAnalysisList,OCRResults);
+  
     res.json({ quiz });
   } catch (error) {
     console.error(error);
@@ -80,10 +82,32 @@ app.post("/api/generate-section-quiz",verifyToken, async (req, res) => {
   }
 });
 
+app.post("/api/check-answer", async (req, res) => {
+  try {
+    const { question, correctAnswer, userAnswer } = req.body;
+    if (
+      typeof question !== "string" ||
+      typeof correctAnswer !== "string" ||
+      typeof userAnswer !== "string" ||
+      !question.trim() ||
+      !correctAnswer.trim() ||
+      !userAnswer.trim()
+    ) {
+      return res.status(400).json({ error: "Question and answers are required" });
+    }
+
+    const isCorrect = await checkShortAnswer(question, correctAnswer, userAnswer);
+    res.json({ isCorrect });
+  } catch (error) {
+    console.error("Failed to check short answer:", error);
+    res.status(502).json({ error: "Failed to check answer" });
+  }
+});
 
 
 
-app.post("/api/base64-OCR", verifyToken,async (req,res) =>{
+
+app.post("/api/base64-OCR",async (req,res) =>{
 
   try{
     const base64Strings = req.body;
