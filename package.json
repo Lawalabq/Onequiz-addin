@@ -4,5 +4,10 @@
     "axios": "^1.19.0",
     "dotenv": "^17.4.2",
     "express-session": "^1.19.0"
-  }
+  },
+
+  "scripts": {
+  "build": "npm --prefix Onequiz install --include=dev && npm --prefix Onequiz run build",
+  "start": "node server/index.js"
+}
 }

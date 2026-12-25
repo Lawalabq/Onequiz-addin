@@ -6,7 +6,7 @@ const HtmlWebpackPlugin = require("html-webpack-plugin");
 const path = require("path");
 
 const urlDev = "https://localhost:3000";
-const resourceDev = "api://3ebc70d6-7982-4ca0-a5f5-bc3fe58d7337";
+const urlProd = "<your-web-site-domain-name>";  
 
 async function getHttpsOptions() {
   const httpsOptions = await devCerts.getHttpsServerOptions();
@@ -75,15 +75,11 @@ module.exports = async (env, options) => {
             from: "manifest*.xml",
             to: "[name]" + "[ext]",
             transform(content) {
-              const manifest = content.toString();
-              if (dev) {
-                return manifest;
-              }
-
-              return manifest
-                .replaceAll(urlDev, productionBaseUrl)
-                .replaceAll(resourceDev, productionResource);
-            },
+            if (dev) {
+                return content;
+            } else {
+                return content.toString().replace(new RegExp(urlDev, "g"), urlProd);
+            }},
           },
         ],
       }),
