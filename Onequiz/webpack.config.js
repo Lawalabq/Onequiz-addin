@@ -6,7 +6,6 @@ const HtmlWebpackPlugin = require("html-webpack-plugin");
 const path = require("path");
 
 const urlDev = "https://localhost:3000";
-const urlProd = "<your-web-site-domain-name>";  
 
 async function getHttpsOptions() {
   const httpsOptions = await devCerts.getHttpsServerOptions();
@@ -74,13 +73,13 @@ module.exports = async (env, options) => {
           {
             from: "manifest*.xml",
             to: "[name]" + "[ext]",
-            transform(content) {
-            if (dev) {
-                return content;
-            } else {
-                return content.toString().replace(new RegExp(urlDev, "g"), urlProd);
-            }},
-          },
+           transform(content) {
+            if (dev) return content;
+            return content
+              .toString()
+              .replace(/<Resource>.*?<\/Resource>/g, `<Resource>${productionResource}</Resource>`)
+              .replace(/https:\/\/(localhost:3000|platform-chokehold-tutor\.ngrok-free\.dev)/g, productionBaseUrl);
+          }},
         ],
       }),
       new HtmlWebpackPlugin({
