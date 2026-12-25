@@ -88,7 +88,7 @@
     </Resources>
   <WebApplicationInfo>
   <Id>3ebc70d6-7982-4ca0-a5f5-bc3fe58d7337</Id>
-  <Resource>api://3ebc70d6-7982-4ca0-a5f5-bc3fe58d7337</Resource>
+  <Resource>api://one-quiz-hqfsemabepdbavdk.australiaeast-01.azurewebsites.net/3ebc70d6-7982-4ca0-a5f5-bc3fe58d7337/access_as_user</Resource>
   <Scopes>
     <Scope>openid</Scope>
     <Scope>profile</Scope>
