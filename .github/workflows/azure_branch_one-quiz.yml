@@ -29,6 +29,11 @@ jobs:
           npm run build --if-present
           npm run test --if-present
 
+
+        env:
+          ADDIN_BASE_URL: https://one-quiz-hqfsemabepdbavdk.australiaeast-01.azurewebsites.net/
+          MS_RESOURCE_URI: api://<your-app-domain>/3ebc70d6-7982-4ca0-a5f5-bc3fe58d7337
+    
       - name: Upload artifact for deployment job
         uses: actions/upload-artifact@v4
         with:
